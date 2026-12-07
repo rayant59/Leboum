@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = "rayan@vigyra.eu";
-const UPDATED_FR = "6 décembre 2026";
-const UPDATED_EN = "December 6, 2026";
+const UPDATED_FR = "7 décembre 2026";
+const UPDATED_EN = "December 7, 2026";
 const GOOGLE_PARTNERS = "https://policies.google.com/technologies/partner-sites";
 const GOOGLE_PRIVACY = "https://policies.google.com/privacy";
 const GOOGLE_ADS_SETTINGS = "https://adssettings.google.com";
@@ -19,7 +19,7 @@ export default function CognePrivacy() {
   return (
     <InfoPage kicker="Cogne · Pierre Lune" title="Règles de confidentialité">
       <p><i>English version below.</i></p>
-      <p>Dernière mise à jour : {UPDATED_FR} (version 1.0 du jeu)</p>
+      <p>Dernière mise à jour : {UPDATED_FR} (version 1.1 du jeu)</p>
 
       <h2>Qui sommes-nous ?</h2>
       <p>
@@ -61,6 +61,17 @@ export default function CognePrivacy() {
         classement, verser l&apos;expérience gagnée par tes élèves et restaurer ta progression. Les autres joueurs
         voient le nom, l&apos;apparence, le niveau, les trophées et l&apos;équipement de tes brutes. Choisis donc un nom
         qui ne révèle pas ton identité.
+      </p>
+      <p>
+        <b>Clans et fiche publique</b> : si ta brute rejoint un clan, le nom du clan et la liste de ses membres (nom,
+        apparence, niveau, trophées des brutes) sont visibles par les autres membres et dans le classement des clans.
+        Chaque brute en ligne a une fiche publique (nom, apparence, niveau, statistiques, équipement, trophées, clan),
+        consultable à l&apos;adresse leboum.fr/cogne/b/ suivie de son code, que tu peux partager depuis le jeu.
+      </p>
+      <p>
+        <b>Statistiques anonymes</b> : le jeu envoie des compteurs d&apos;usage (par exemple « une partie ouverte »,
+        « un combat joué »), sans identifiant, sans appareil et sans compte rattaché : le serveur ne garde que le
+        nombre total de chaque événement par jour, pour savoir quelles parties du jeu sont utilisées.
       </p>
       <p>
         Le serveur est hébergé par <b>Supabase</b> dans l&apos;Union européenne (Paris), en tant que sous-traitant
@@ -163,6 +174,16 @@ export default function CognePrivacy() {
           your brutes&apos; names, looks, levels, trophies and gear, so pick a name that does not reveal who you are. The
           server is hosted by <a href={SUPABASE_PRIVACY} target="_blank" rel="noreferrer">Supabase</a> in the EU
           (Paris), as a processor; data is encrypted in transit.
+        </li>
+        <li>
+          <b>Clans and public card</b>: if your brute joins a clan, the clan name and its member list (brute names, looks,
+          levels, trophies) are visible to other members and in the clan leaderboard. Each online brute has a public card
+          (name, look, level, stats, gear, trophies, clan) at leboum.fr/cogne/b/ followed by its code, which you can share
+          from the game.
+        </li>
+        <li>
+          <b>Anonymous statistics</b>: the game sends usage counters (e.g. “game opened”, “fight played”) with no identifier,
+          device or account attached; the server only keeps the total count of each event per day.
         </li>
         <li>
           <b>Deletion</b>: in the game, “Mes brutes” tab, tap <b>“Supprimer mon compte en ligne”</b> (delete my online
