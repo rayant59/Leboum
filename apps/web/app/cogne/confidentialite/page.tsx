@@ -67,6 +67,9 @@ export default function CognePrivacy() {
         apparence, niveau, trophées des brutes) sont visibles par les autres membres et dans le classement des clans.
         Chaque brute en ligne a une fiche publique (nom, apparence, niveau, statistiques, équipement, trophées, clan),
         consultable à l&apos;adresse leboum.fr/cogne/b/ suivie de son code, que tu peux partager depuis le jeu.
+        Les réactions de clan sont des messages prédéfinis (aucun texte libre), visibles par les membres du clan.
+        Quand tu partages un combat, les deux brutes et le combat sont enregistrés pour être rejoués par toute
+        personne qui a le lien.
       </p>
       <p>
         <b>Statistiques anonymes</b> : le jeu envoie des compteurs d&apos;usage (par exemple « une partie ouverte »,
@@ -179,7 +182,8 @@ export default function CognePrivacy() {
           <b>Clans and public card</b>: if your brute joins a clan, the clan name and its member list (brute names, looks,
           levels, trophies) are visible to other members and in the clan leaderboard. Each online brute has a public card
           (name, look, level, stats, gear, trophies, clan) at leboum.fr/cogne/b/ followed by its code, which you can share
-          from the game.
+          from the game. Clan reactions are preset messages (no free text) visible to clan members. When you share a fight,
+          both brutes and the fight are stored so anyone with the link can replay it.
         </li>
         <li>
           <b>Anonymous statistics</b>: the game sends usage counters (e.g. “game opened”, “fight played”) with no identifier,
