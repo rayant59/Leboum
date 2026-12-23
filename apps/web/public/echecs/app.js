@@ -6,6 +6,11 @@ const NM = { p: 'Pion', n: 'Cavalier', b: 'Fou', r: 'Tour', q: 'Dame', k: 'Roi' 
 const img = (c, t) => '/echecs/p/' + c + t.toUpperCase() + '.svg', T = { w: 'Blancs', b: 'Noirs' }, EMO = ['👏', '😂', '😱', '🔥', '🤔', '😭', '🙏', '💀'];
 let ws, S = null, me = { id: 0 }, retry = 0, want = null, qsize = +(LS.g('size') || 0), endAt = 0, drop = null, arrows = [], lastN = -1, callKey = '', promoTo = null, snd = LS.g('snd') !== '0', lastNews = 0, drawn = '', sent = '';
 const col = id => { const i = S ? S.players.filter(p => p.team === (S.players.find(x => x.id === id) || {}).team).findIndex(p => p.id === id) : 0; return `hsl(${(i * 137.5 + 45) % 360} 78% ${74 - (i % 3) * 6}%)`; };
+/* caractère des bots (server/echecs/room.js) : nom affiché, puis ce que ça change */
+const ST = { cerveau: ['cerveau', 'trouve presque toujours'], debutant: ['débutant', 'fait ce qu\'il peut'], fonceur: ['tête brûlée', 'attaque sans réfléchir'], froussard: ['froussard', 'recule dès que ça chauffe'], gourmand: ['gourmand', 'mange tout ce qui passe'], reveur: ['tête en l\'air', 'lent, et parfois ailleurs'], presse: ['pile électrique', 'joue trop vite'] };
+const bot = p => p.st && ST[p.st] ? ` <small title="${ST[p.st][1]}">${ST[p.st][0]}</small>` : ' <small>bot</small>';
+/* qui je contrôle : ma place, ou plus en solo */
+const ctl = id => { if (!S.solo) return id === me.id; const v = S.opts.ctrl; return v === 'all' || (v === 'me' ? id === me.id : v === 'team' && P(id).team === P(me.id).team); };
 const P = id => S.players.find(p => p.id === id) || { name: '?', id };
 
 /* ---------- sons ---------- */
@@ -16,7 +21,7 @@ const SN = { move: () => { tone(190, 0, .07, 'sine', .35); tone(900, 0, .025, 's
 
 /* ---------- réseau ---------- */
 let wait = null; // clic fait avant la connexion : envoyé dès qu'elle est prête
-function send(o) { if (ws && ws.readyState === 1) return ws.send(JSON.stringify(o)); if (/^(quick|host|join)$/.test(o.t)) wait = o; toast('Connexion… on gonfle les ballons.', 8000); }
+function send(o) { if (ws && ws.readyState === 1) return ws.send(JSON.stringify(o)); if (/^(quick|host|join|solo)$/.test(o.t)) wait = o; toast('Connexion… on gonfle les ballons.', 8000); }
 function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + (window.WS_HOST || location.hostname + ':1999') + '/echecs');
   ws.onopen = () => { if (retry > 1) toast(''); retry = 0; if (wait) { const o = wait; wait = null; toast(''); send(o); } else if (want) enter(want); else send({ t: 'list' }); };
@@ -38,6 +43,7 @@ const SZ = [0, 1, 2, 3, 4, 5, 6, 8, 16];
 function seg() { $('qsize').innerHTML = SZ.map(n => `<button data-q="${n}" aria-pressed="${n === qsize}">${n ? n + 'v' + n : 'Peu importe'}</button>`).join(''); }
 $('qsize').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { qsize = +b.dataset.q; LS.s('size', qsize); seg(); } };
 $('quick').onclick = () => { const n = nameOk(); if (n) send({ t: 'quick', size: qsize, name: n }); };
+$('solo').onclick = () => { const n = nameOk(); if (n) send({ t: 'solo', name: n, size: qsize || 3, ctrl: LS.g('ctrl') || 'me', fast: LS.g('fast') === '1' }); };
 $('host').onclick = () => { const n = nameOk(); if (n) send({ t: 'host', name: n, opts: { size: qsize || 3 } }); };
 $('jf').onsubmit = e => { e.preventDefault(); const n = nameOk(), c = $('code').value.trim().toUpperCase(); if (!n) return; if (c.length !== 4) return toast('Un code fait 4 lettres.'); send({ t: 'join', code: c, name: n }); };
 function rooms(d) { $('online').textContent = d.on > 1 ? d.on + ' en ligne' : ''; $('rooms').innerHTML = d.rooms.length ? d.rooms.map(r => `<div class="rm"><div><b>${r.size}v${r.size}</b> <span>${r.h} joueur${r.h > 1 ? 's' : ''} sur ${r.max} · ${r.phase === 'lobby' ? 'en attente' : 'en cours'}</span></div><button data-r="${r.code}">Rejoindre</button></div>`).join('') : '<p class="hint">Personne pour l\'instant. Lance une partie, les autres vont rappliquer.</p>'; }
@@ -65,16 +71,17 @@ function lobby() {
 }
 $('lobby').addEventListener('change', e => { const k = e.target.dataset.o; if (!k) return; send({ t: 'opts', opts: { [k]: e.target.type === 'checkbox' ? e.target.checked : /size|secs/.test(k) ? +e.target.value : e.target.value } }); });
 document.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if ('leave' in d) { if (S && S.phase === 'play' && !confirm('Quitter la partie ? Un bot prendra ta place.')) return; send({ t: 'leave' }); goHome(); }
+  if ('leave' in d) { if (S && S.phase === 'play' && !confirm(S.solo ? 'Quitter la partie ?' : 'Quitter la partie ? Un bot prendra ta place.')) return; send({ t: 'leave' }); goHome(); }
   else if (d.team) send({ t: 'team', team: d.team }); else if (d.kick) send({ t: 'kick', id: +d.kick }); else if ('ready' in d) send({ t: 'ready' }); else if ('start' in d) send({ t: 'start' }); else if ('mix' in d) send({ t: 'mix' }); else if ('again' in d) send({ t: 'again' });
   else if ('share' in d) { const u = location.origin + '/echecs/' + S.code; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Boum Échecs', text: 'Rejoins ma partie d\'échecs en équipe', url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié, envoie-le à tes amis.'); } } catch (x) { if (x.name !== 'AbortError') toast('Lien : ' + u, 9000); } }
-  else if (d.e) send({ t: 'emo', e: d.e }); else if ('snd' in d) { snd = !snd; LS.s('snd', snd ? '1' : '0'); bar(); } else if ('resign' in d) { if (confirm('Voter pour abandonner ? Il faut plus de la moitié de ton équipe.')) send({ t: 'resign' }); }
+  else if (d.ctrl) { LS.s('ctrl', d.ctrl); send({ t: 'ctrl', v: d.ctrl }); } else if ('fast' in d) { LS.s('fast', S.opts.fast ? null : '1'); send({ t: 'ctrl', fast: !S.opts.fast }); }
+  else if (d.e) send({ t: 'emo', e: d.e }); else if ('snd' in d) { snd = !snd; LS.s('snd', snd ? '1' : '0'); bar(); } else if ('resign' in d) { if (confirm(S.solo ? 'Abandonner la partie ?' : 'Voter pour abandonner ? Il faut plus de la moitié de ton équipe.')) send({ t: 'resign' }); }
   else if (d.pr) { const to = promoTo; $('promo').hidden = true; if (to) go(to, d.pr); } });
 $('promo').onclick = e => { if (e.target === $('promo')) $('promo').hidden = true; };
 $('cf').onsubmit = e => { e.preventDefault(); if ($('cin').value.trim()) send({ t: 'chat', m: $('cin').value }); $('cin').value = ''; };
 
 /* ---------- partie ---------- */
-const mine = () => S && S.phase === 'play' && S.turn && S.turn.pid === me.id && sent !== S.turn.sq + (S.last ? S.last.n : 0);
+const mine = () => S && S.phase === 'play' && S.turn && ctl(S.turn.pid) && sent !== S.turn.sq + (S.last ? S.last.n : 0);
 const flip = () => P(me.id).team === 'b';
 function sqAt(x, y) { const e = document.elementFromPoint(x, y), s = e && e.closest('#board .sq'); return s ? s.dataset.s : null; }
 function game() {
@@ -83,16 +90,19 @@ function game() {
   if (key !== drawn) { drawn = key; board(isNew); }
   if (isNew) { SN[S.last.check ? 'check' : S.last.cap ? 'cap' : 'move'](); arrows = []; arrow(); $('promo').hidden = true; } lastN = n;
   /* annonce */
-  const k = t ? n + t.sq + t.pid : 'think' + n; const c = $('call'); c.className = t && t.pid === me.id ? 'me' : '';
+  const k = t ? n + t.sq + t.pid + ctl(t.pid) : 'think' + n; const c = $('call'), own = t && ctl(t.pid); c.className = own ? 'me' : '';
   const p = t && P(t.pid), sh = t && S.board.find(b => b[0] === t.sq);
-  c.innerHTML = t ? `<img class="${dark(t.sq) ? 'bk' : ''}" src="${img(t.color, t.type)}" alt=""><div><div class="big1">${t.pid === me.id ? `À toi ! Joue ${POS[t.type]} ${t.sq}` : `${NM[t.type]} ${t.sq}, à ${esc(p.name)} de jouer`}</div><div class="sub">${t.pid === me.id ? (t.dest.length === 1 ? 'Une seule case possible. Même toi, tu peux trouver.' : 'Stockfish a une case en tête. Il ne dira rien.') : t.color === my.team ? 'Ton équipe joue' + (sh[3].length > 1 ? ', pièce partagée à tour de rôle' : '') : 'L\'équipe adverse joue'}</div></div><div class="sec" id="sec"></div><div id="tbar"></div>` : `<div><div class="big1">Stockfish regarde l'échiquier…</div><div class="sub">Au tour des ${T[S.side]}</div></div>`;
-  if (k !== callKey) { callKey = k; if (t && t.pid === me.id) { SN.me(); if (navigator.vibrate) navigator.vibrate(120); } }
-  document.title = t && t.pid === me.id ? '● À toi de jouer !' : `Boum Échecs : ${S.opts.size}v${S.opts.size}`;
-  roster($('tA'), my.team, 'Ton équipe'); roster($('tB'), my.team === 'w' ? 'b' : 'w', 'Adversaires'); if (!$('bar').children.length) bar();
+  c.innerHTML = t ? `<img class="${dark(t.sq) ? 'bk' : ''}" src="${img(t.color, t.type)}" alt=""><div><div class="big1">${own ? t.pid === me.id ? `À toi ! Joue ${POS[t.type]} ${t.sq}` : `${NM[t.type]} ${t.sq} : joue pour ${esc(p.name)}` : `${NM[t.type]} ${t.sq}, à ${esc(p.name)} de jouer`}</div><div class="sub">${own ? (t.dest.length === 1 ? 'Une seule case possible. Même toi, tu peux trouver.' : 'Stockfish a une case en tête. Il ne dira rien.') : t.color === my.team ? (p.st && ST[p.st] ? cap(ST[p.st][1]) + '.' : 'Ton équipe joue') + (sh[3].length > 1 ? ', pièce partagée à tour de rôle' : '') : (p.st && ST[p.st] ? cap(ST[p.st][1]) + '.' : 'L\'équipe adverse joue')}</div></div><div class="sec" id="sec"></div><div id="tbar"></div>` : `<div><div class="big1">Stockfish regarde l'échiquier…</div><div class="sub">Au tour des ${T[S.side]}</div></div>`;
+  if (k !== callKey) { callKey = k; if (own) { if (!S.solo || S.opts.ctrl === 'me') SN.me(); if (navigator.vibrate) navigator.vibrate(120); } }
+  document.title = own ? '● À toi de jouer !' : `Boum Échecs : ${S.opts.size}v${S.opts.size}`;
+  roster($('tA'), my.team, 'Ton équipe'); roster($('tB'), my.team === 'w' ? 'b' : 'w', 'Adversaires'); if (!$('bar').children.length) bar(); solo();
   const nw = (S.news || []).filter(x => x.n > lastNews - 1).slice(-1)[0]; if (nw) { lastNews = nw.n; $('news').textContent = nw.m; } else if (!(S.news || []).length) { lastNews = 0; $('news').textContent = ''; }
   $('chat').hidden = !S.opts.chat || S.auto; tick();
 }
+function solo() { const el = $('solob'), o = S.opts; el.hidden = !S.solo; if (!S.solo) return; const k = o.ctrl + o.fast; if (el.dataset.k === k) return; el.dataset.k = k;
+  el.innerHTML = '<span>Je joue</span>' + [['me', 'Ma place'], ['team', 'Mon équipe'], ['all', 'Les deux camps'], ['none', 'Je regarde']].map(([v, l]) => `<button data-ctrl="${v}" aria-pressed="${v === o.ctrl}">${l}</button>`).join('') + `<button data-fast aria-pressed="${!!o.fast}">Bots rapides</button>`; }
 function bar() { $('bar').innerHTML = EMO.map(e => `<button data-e="${e}" aria-label="Réaction ${e}">${e}</button>`).join('') + `<button class="txt" data-snd>${snd ? 'Couper le son' : 'Remettre le son'}</button><button class="txt" data-resign>Abandonner</button><button class="txt" data-leave>Quitter</button>`; }
+const cap = s => s[0].toUpperCase() + s.slice(1);
 const dark = s => (s.charCodeAt(0) + +s[1]) % 2 === 0;
 function board(anim) {
   const el = $('board'), F = flip(), m = mine(), t = S.turn, at = {}; S.board.forEach(b => at[b[0]] = b); let h = '';
@@ -129,7 +139,7 @@ $('board').addEventListener('contextmenu', e => e.preventDefault());
 function arrow() { const v = $('arr'); if (!v) return; const F = flip(), xy = s => { const f = s.charCodeAt(0) - 97, r = +s[1] - 1; return [F ? 7.5 - f : f + .5, F ? r + .5 : 7.5 - r]; };
   v.innerHTML = arrows.map(([a, b]) => { const [x, y] = xy(a), [X, Y] = xy(b); if (a === b) return `<circle cx="${x}" cy="${y}" r=".44" fill="none" stroke="#FF4D8D" stroke-width=".08"/>`; const d = Math.hypot(X - x, Y - y), u = (X - x) / d, w = (Y - y) / d, ex = X - u * .3, ey = Y - w * .3; return `<g fill="#FF4D8D" stroke="#FF4D8D" opacity=".85"><line x1="${x + u * .3}" y1="${y + w * .3}" x2="${ex}" y2="${ey}" stroke-width=".16"/><path stroke="none" d="M${X} ${Y}L${ex - w * .22} ${ey + u * .22}L${ex + w * .22} ${ey - u * .22}z"/></g>`; }).join(''); }
 function roster(el, t, title) { const L = S.players.filter(p => p.team === t), o = {}; S.board.forEach(b => b[3].forEach(i => (o[i] = o[i] || []).push(b))); const st = el.scrollTop, em = [...el.querySelectorAll('.emo')].map(e => [e.closest('.pl').dataset.p, e]);
-  el.innerHTML = `<h3>${title}, ${T[t]}</h3>` + L.map(p => `<div class="pl${S.turn && S.turn.pid === p.id ? ' t' : ''}${p.on ? '' : ' off'}${p.id === me.id ? ' me' : ''}" data-p="${p.id}"><span class="dot" style="--c:${col(p.id)}"></span><span class="nm">${esc(p.name)}${p.bot ? ' <small>bot</small>' : !p.on ? ' <small>déconnecté</small>' : p.away ? ' <small>absent</small>' : ''}</span><span class="ps">${(o[p.id] || []).sort((a, b) => 'kqrbnp'.indexOf(a[2]) - 'kqrbnp'.indexOf(b[2])).map(b => `<img src="${img(b[1], b[2])}" alt="${NM[b[2]]}" title="${NM[b[2]]} ${b[0]}">`).join('')}</span></div>`).join('');
+  el.innerHTML = `<h3>${title}, ${T[t]}</h3>` + L.map(p => `<div class="pl${S.turn && S.turn.pid === p.id ? ' t' : ''}${p.on ? '' : ' off'}${p.id === me.id ? ' me' : ''}" data-p="${p.id}"><span class="dot" style="--c:${col(p.id)}"></span><span class="nm">${esc(p.name)}${p.bot ? bot(p) : !p.on ? ' <small>déconnecté</small>' : p.away ? ' <small>absent</small>' : ''}</span><span class="ps">${(o[p.id] || []).sort((a, b) => 'kqrbnp'.indexOf(a[2]) - 'kqrbnp'.indexOf(b[2])).map(b => `<img src="${img(b[1], b[2])}" alt="${NM[b[2]]}" title="${NM[b[2]]} ${b[0]}">`).join('')}</span></div>`).join('');
   em.forEach(([i, e]) => { const x = el.querySelector(`[data-p="${i}"]`); if (x) x.append(e); }); el.scrollTop = st; }
 function emo(d) { const r = document.querySelector(`.pl[data-p="${d.id}"]`), add = (x, c) => { if (!x) return; const e = document.createElement('span'); e.className = 'emo'; e.textContent = d.e; x.append(e); setTimeout(() => e.remove(), 2000); }; add(r); }
 let lastSec = 0; function tick() { if (S && S.cdAt && $('cd')) $('cd').textContent = Math.max(0, Math.ceil((S.cdAt - performance.now()) / 1000)) + ' s'; if (!S || S.phase !== 'play' || !S.turn || !$('sec')) return; const l = Math.max(0, endAt - performance.now()), s = Math.ceil(l / 1000); $('sec').textContent = s; $('tbar').style.transform = `scaleX(${Math.min(1, l / S.turn.total)})`; const hot = s <= 5 && mine(); $('call').classList.toggle('hot', hot); if (hot && s !== lastSec && s > 0) SN.tick(); lastSec = s; }
@@ -144,7 +154,7 @@ function end() {
   $('end').innerHTML = `<h1>${!w ? 'Partie nulle' : w === my.team ? 'Boum ! Gagné' : 'Perdu…'}</h1><p class="res">${esc(S.result.why)}${w ? `, les ${T[w]} gagnent` : ''} en ${Math.ceil(R.moves.length / 2)} coups.</p>
   <div class="go">${S.auto || S.host === me.id ? '<button class="big" data-again>Revanche !</button>' : `<p class="hint">${esc(P(S.host).name)} peut relancer une partie.</p>`}<button data-leave>Retour</button><a class="btn" href="/">Tous les jeux</a></div>
   ${mvp ? `<div class="mvp" style="margin-top:20px"><span>Cerveau de la partie</span><b>${esc(mvp.name)}</b><span>${mvp.acc} % de précision, ${mvp.hit} coup${mvp.hit > 1 ? 's' : ''} de Stockfish trouvé${mvp.hit > 1 ? 's' : ''} sur ${mvp.n}</span></div>` : ''}
-  <div class="eg"><section class="card"><h2>Joueurs</h2><table><tr><th>Nom</th><th>Précision</th><th>Trouvés</th></tr>${R.players.map(p => `<tr><td><span class="dot" style="--c:${p.team === 'w' ? '#F3EEFF' : '#0E0B1A'}"></span>${esc(p.name)}${p.bot ? ' <small>bot</small>' : ''}${p.id === me.id ? ' <span class="tag">toi</span>' : ''}</td><td>${p.acc} %</td><td>${p.hit}/${p.n}</td></tr>`).join('')}</table></section>
+  <div class="eg"><section class="card"><h2>Joueurs</h2><table><tr><th>Nom</th><th>Précision</th><th>Trouvés</th></tr>${R.players.map(p => `<tr><td><span class="dot" style="--c:${p.team === 'w' ? '#F3EEFF' : '#0E0B1A'}"></span>${esc(p.name)}${p.bot ? bot(p) : ''}${p.id === me.id ? ' <span class="tag">toi</span>' : ''}</td><td>${p.acc} %</td><td>${p.hit}/${p.n}</td></tr>`).join('')}</table></section>
   <section class="card"><h2>Ce que voulait Stockfish</h2><svg id="curve" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Avantage au fil de la partie">${d ? `<path fill="#F3EEFF" d="M0 100 L${d} L100 100z"/>` : ''}<path d="M0 50H100" stroke="#FF4D8D" stroke-width="1" vector-effect="non-scaling-stroke"/></svg><div class="ml">${R.moves.map((m, i) => `<div class="mr ${m.cls}"><span class="n">${i % 2 ? '' : i / 2 + 1 + '.'}</span><b>${esc(m.san)}</b><span>${esc(m.who)} <small>${m.ok ? 'le coup de Stockfish' : (m.late ? 'au hasard, temps écoulé. ' : '') + 'Stockfish voulait ' + esc(m.best)}</small></span></div>`).join('')}</div></section></div>`;
   const z = $('end').querySelector('.ml'); if (z) z.scrollTop = st;
 }

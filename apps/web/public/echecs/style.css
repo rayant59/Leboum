@@ -54,3 +54,9 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 @container (max-width:520px){.own .lg{display:none}.own .sh{display:inline}.own{left:18%;right:18%}}
 @media (max-width:560px){.teams{gap:8px}.tm{padding:12px}.tm h3{font-size:16px;flex-direction:column}.big{font-size:17px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#quick+#solo{margin-top:10px}#solob{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:10px}#solob[hidden]{display:none}#solob span{color:var(--mut);font-size:15px;margin-right:4px}#solob button{min-height:40px;padding:0 12px;font-size:15px}#solob button[aria-pressed=true]{background:var(--ivory);color:var(--ink)}
+@media (max-width:900px){#solob span{display:none}#solob button{padding:0 10px}}
+.pl .nm small{display:block;line-height:1.15;overflow:hidden;text-overflow:ellipsis}.pl .nm{line-height:1.2}
+@media (min-width:901px){#game:has(#solob:not([hidden])){--b:min(calc(100dvh - 240px),calc(100vw - 500px))}}
+@media (min-width:901px){#solob,#bar{margin-inline:-90px}}

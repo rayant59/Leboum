@@ -28,11 +28,12 @@ function connect(ws) {
       case 'list': return ws.send(JSON.stringify({ t: 'list', rooms: list(), on: clients.size }));
       case 'quick': return enter(quick(Number.isInteger(d.size) && d.size >= 1 && d.size <= 16 ? d.size : 0), d);
       case 'host': { const x = open({}, false); enter(x, d); if (x && ws.room === x) x.setOpts(x.players[0], d.opts || {}); return; }
+      case 'solo': { if (!E.available()) return err(ws, 'Le serveur est plein à craquer, réessaie dans une minute.'); const x = open({ ctrl: ['me', 'team', 'all', 'none'].includes(d.ctrl) ? d.ctrl : 'me', fast: !!d.fast }, false); enter(x, d); if (x && ws.room === x) { x.setOpts(x.players[0], { size: d.size, bots: d.bots, secs: d.secs }); x.solo = true; x.start(); } return; }
       case 'join': { const x = rooms.get(String(d.code || '').toUpperCase()); if (!x) return ws.send(JSON.stringify({ t: 'nope', m: 'Aucun salon avec ce code.' })); return enter(x, d); }
     }
     if (!p) return;
     switch (d.t) {
-      case 'leave': return r.leave(p); case 'team': return r.setTeam(p, d.team); case 'opts': return r.setOpts(p, d.opts || {}); case 'ready': return r.ready(p); case 'mix': return r.mix(p); case 'again': return r.again(p); case 'resign': return r.resign(p);
+      case 'leave': return r.leave(p); case 'team': return r.setTeam(p, d.team); case 'opts': return r.setOpts(p, d.opts || {}); case 'ready': return r.ready(p); case 'mix': return r.mix(p); case 'again': return r.again(p); case 'resign': return r.resign(p); case 'ctrl': return r.setCtrl(p, d);
       case 'start': if (!r.auto && p.id === r.host) { if (!E.available()) return err(ws, 'Le serveur est plein à craquer, réessaie dans une minute.'); r.start(); } return;
       case 'kick': { const k = r.players.find(x => x.id === d.id); if (p.id === r.host && k && k !== p && !k.bot && r.phase === 'lobby') { r.send(k, { t: 'kicked' }); r.leave(k); } return; }
       case 'play': return r.play(p, String(d.to), d.promo);
