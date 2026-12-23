@@ -4,4 +4,5 @@ COPY . .
 RUN npm ci
 ENV PORT=8080
 EXPOSE 8080
-CMD npx tsx server/index.ts
+# Démarrage direct (sans npx) : deux fois moins de mémoire, de la place pour Stockfish.
+CMD ["node", "--max-semi-space-size=8", "--import", "tsx", "server/index.ts"]
