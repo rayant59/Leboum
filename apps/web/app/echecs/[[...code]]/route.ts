@@ -30,7 +30,7 @@ const PAGE = String.raw`<!doctype html>
 </main>
 <main id="end" class="v" hidden></main>
 <div id="promo" hidden></div><div id="toast" role="alert"></div>
-__HOST__<script src="/echecs/app.js"></script></body></html>
+__HOST__<script src="/echecs/app.js?2"></script></body></html>
 `;
 
 export const dynamic = "force-dynamic";

@@ -15,10 +15,11 @@ function tone(f, at, d, type = 'triangle', v = .1) { if (!snd || !AC || AC.state
 const SN = { move: () => { tone(190, 0, .07, 'sine', .35); tone(900, 0, .025, 'square', .03); }, cap: () => { tone(150, 0, .1, 'sine', .4); tone(1300, 0, .04, 'square', .05); }, check: () => { tone(880, 0, .16); tone(1175, .1, .2); }, me: () => { [523, 659, 988].forEach((f, i) => tone(f, i * .09, .28, 'triangle', .16)); }, tick: () => tone(1000, 0, .05, 'square', .05), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .11, .45, 'triangle', .14)), lose: () => [392, 330, 262].forEach((f, i) => tone(f, i * .16, .45, 'triangle', .12)) };
 
 /* ---------- réseau ---------- */
-function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); else toast('Connexion… on gonfle les ballons.'); }
+let wait = null; // clic fait avant la connexion : envoyé dès qu'elle est prête
+function send(o) { if (ws && ws.readyState === 1) return ws.send(JSON.stringify(o)); if (/^(quick|host|join)$/.test(o.t)) wait = o; toast('Connexion… on gonfle les ballons.', 8000); }
 function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + (window.WS_HOST || location.hostname + ':1999') + '/echecs');
-  ws.onopen = () => { if (retry > 1) toast(''); retry = 0; if (want) enter(want); else send({ t: 'list' }); };
+  ws.onopen = () => { if (retry > 1) toast(''); retry = 0; if (wait) { const o = wait; wait = null; toast(''); send(o); } else if (want) enter(want); else send({ t: 'list' }); };
   ws.onclose = () => { if (retry === 1) toast('Connexion perdue… on regonfle les ballons.', 1e6); setTimeout(connect, Math.min(8000, 400 * 2 ** retry++)); };
   ws.onmessage = e => { const d = JSON.parse(e.data);
     if (d.t === 'state') { S = d; if (d.turn) endAt = performance.now() + d.turn.left; if (d.cd) S.cdAt = performance.now() + d.cd; render(); }
