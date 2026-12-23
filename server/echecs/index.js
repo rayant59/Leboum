@@ -25,6 +25,7 @@ function connect(ws) {
     if (--ws.tok < 0) return; let d; try { d = JSON.parse(raw); } catch (e) { return; } if (!d || typeof d !== 'object') return;
     const r = ws.room, p = r && r.players.find(x => x.id === ws.pid);
     try { switch (d.t) {
+      case 'etat': return ws.send(JSON.stringify({ t: 'etat', ...E.etat(), salons: rooms.size, joueurs: clients.size }));
       case 'list': return ws.send(JSON.stringify({ t: 'list', rooms: list(), on: clients.size }));
       case 'quick': return enter(quick(Number.isInteger(d.size) && d.size >= 1 && d.size <= 16 ? d.size : 0), d);
       case 'host': { const x = open({}, false); enter(x, d); if (x && ws.room === x) x.setOpts(x.players[0], d.opts || {}); return; }

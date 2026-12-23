@@ -4,7 +4,10 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const BIN = path.join(__dirname, "moteur", "stockfish-19-lite-single.js");
+const NATIF = path.join(__dirname, "moteur", "stockfish"); // compilé par Dockerfile.server
+const natif = fs.existsSync(NATIF);
+const CMD = natif ? [NATIF, []] : [process.execPath, ["--liftoff-only", "--max-semi-space-size=1", path.join(__dirname, "moteur", "stockfish-19-lite-single.js")]];
+const BESOIN = natif ? 30 : 130; // Mo libres à avoir avant de lancer le moteur
 const IDLE = +(process.env.ECHECS_IDLE_MS || 90000);
 const queue = [];
 let e = null, idle = null;
@@ -25,12 +28,18 @@ function freeMb() {
     return (+max - cur + cache) / 1048576;
   } catch { return Infinity; }
 }
-/** Assez de place pour le moteur (~100 Mo) sans mettre les autres salons en danger ? */
-exports.available = () => !!e || freeMb() > 130;
+/** Assez de place pour le moteur sans mettre les autres salons en danger ? */
+exports.available = () => {
+  if (e) return true;
+  const l = freeMb();
+  if (l <= BESOIN) console.warn(`[echecs] moteur refusé : ${Math.round(l)} Mo libres, ${BESOIN} nécessaires`);
+  return l > BESOIN;
+};
+exports.etat = () => ({ moteur: natif ? "natif" : "wasm", actif: !!e, libre: Math.round(Math.min(freeMb(), 99999)), serveur: Math.round(process.memoryUsage().rss / 1048576), attente: queue.length });
 
 function boot() {
   const me = (e = { busy: null, buf: "" });
-  me.p = spawn(process.execPath, ["--liftoff-only", "--max-semi-space-size=1", BIN], { stdio: ["pipe", "pipe", "ignore"] });
+  me.p = spawn(CMD[0], CMD[1], { stdio: ["pipe", "pipe", "ignore"] });
   try { os.setPriority(me.p.pid, 10); } catch {}
   // Si la mémoire sature, c'est le moteur que le système arrête, pas le serveur de jeux.
   try { fs.writeFileSync(`/proc/${me.p.pid}/oom_score_adj`, "1000"); } catch {}
@@ -46,7 +55,7 @@ function boot() {
     if (j) { clearTimeout(j.dog); j.tries = (j.tries || 0) + 1; if (j.tries < 3) queue.unshift(j); else j.res(null); }
     if (queue.length) setTimeout(pump, 300);
   });
-  me.p.stdin.write("uci\nsetoption name Hash value 4\nisready\n");
+  me.p.stdin.write("uci\nsetoption name Hash value 4\nsetoption name Contempt value 0\nisready\n");
 }
 function line(me, l) {
   const j = me.busy; if (!j) return;

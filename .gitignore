@@ -12,3 +12,4 @@ dist
 # Fichier généré automatiquement par Next.js
 next-env.d.ts
 data/
+server/echecs/moteur/stockfish

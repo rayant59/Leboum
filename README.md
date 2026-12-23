@@ -25,7 +25,7 @@ dans une **Soirée LeBoum** avec un classement commun.
 
 **Boum Échecs** (`/echecs`, à part des salons LeBoum) : échecs en équipe de 1v1 à
 16v16, Stockfish choisit la pièce et le joueur choisit la case. Page dans
-`apps/web/public/echecs`, salons et règles dans `server/echecs` (moteur Stockfish 19,
+`apps/web/public/echecs`, salons et règles dans `server/echecs` (moteur Stockfish 11 natif en ligne,
 GPL 3, lancé seulement pendant une partie). Les bots ont chacun un caractère (`STYLES` dans room.js).
 Tests : `node server/echecs/sim.js 3:4 16:20` et `SPEED=0 node server/echecs/caracteres.js`.
 

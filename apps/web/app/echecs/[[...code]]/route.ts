@@ -15,7 +15,7 @@ const PAGE = String.raw`<!doctype html>
       <form id="jf"><label class="f" for="code">Tu as un code ?</label><div class="line"><input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters"><button>Rejoindre</button></div></form>
       <h2 class="mt">Salons ouverts <small id="online"></small></h2><div id="rooms"></div></section>
   </div>
-  <p class="foot">Moteur : Stockfish 19 (GPL 3). Pièces : Colin M.L. Burnett (GPL 2+).</p>
+  <p class="foot">Moteur : Stockfish 11 (GPL 3). Pièces : Colin M.L. Burnett (GPL 2+).</p>
 </main>
 <main id="lobby" class="v" hidden>
   <header class="top"><button class="ghost" data-leave>← Quitter</button><div id="lcode"></div></header>
