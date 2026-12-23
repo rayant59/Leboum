@@ -16,10 +16,13 @@
     "start": "tsx server/index.ts"
   },
   "devDependencies": {
-    "ws": "^8.18.0",
-    "@types/ws": "^8.5.10",
     "@types/node": "^20.14.0",
+    "@types/ws": "^8.5.10",
     "tsx": "^4.16.2",
-    "typescript": "^5.5.3"
+    "typescript": "^5.5.3",
+    "ws": "^8.18.0"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
   }
 }

@@ -14,6 +14,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer, type IncomingMessage } from "node:http";
 import { Stats } from "./stats";
+import * as echecs from "./echecs/index.js";
 import { passConfigFromEnv, isAllowedOrigin, PassRegistry } from "./pass";
 import { DraftStore, ThemeStore, designAllowed } from "./theme";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
@@ -1418,7 +1419,7 @@ const httpServer = createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server: httpServer });
 httpServer.listen(PORT);
-const flushAndExit = () => { stats.flush(); process.exit(0); };
+const flushAndExit = () => { stats.flush(); echecs.stop(); process.exit(0); };
 process.on("SIGTERM", flushAndExit);
 // Filet de sécurité : une erreur imprévue (minuteur, jeu…) est journalisée sans
 // faire tomber le serveur — sinon tous les salons en cours seraient perdus.
@@ -1683,6 +1684,11 @@ function handleClientMessage(room: Room, playerId: string, msg: ClientMessage, w
 }
 
 wss.on("connection", (ws: WebSocket, req: IncomingMessage) => {
+  // Boum Échecs a ses propres salons (server/echecs).
+  if ((req.url ?? "").split("?")[0] === "/echecs") {
+    echecs.connect(ws);
+    return;
+  }
   const params = new URLSearchParams((req.url ?? "").split("?")[1] ?? "");
   const code = (params.get("room") ?? "").toUpperCase();
   const playerId = params.get("id") ?? "";

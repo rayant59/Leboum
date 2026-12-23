@@ -138,6 +138,16 @@ export default function HomePage() {
         .mn-join:active { transform: translateY(4px); box-shadow: 0 1px 0 rgb(var(--c-magenta-dark)); }
         .mn-card:hover { transform: translateY(-5px); border-color: rgb(var(--c-gold) / 0.5); box-shadow: 0 18px 36px -22px rgba(0,0,0,0.95); }
         .mn-card:hover .mn-card-img { transform: scale(1.07); }
+        .mn-chess { max-width: 512px; margin: 16px auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border-radius: 16px; border: 1px solid rgb(var(--c-gold) / 0.4); background: rgb(var(--c-ink-surface) / 0.7); padding: 14px 16px; text-decoration: none; transition: transform 0.2s, border-color 0.2s; opacity: 0; animation: bm-fadeUp 0.5s ease 0.86s both; }
+        .mn-chess:hover { transform: translateY(-2px); border-color: rgb(var(--c-gold)); }
+        .mn-chess:focus-visible { outline: 3px solid rgb(var(--c-gold)); outline-offset: 2px; }
+        .mn-chess-board { display: grid; grid-template-columns: 34px 34px; border-radius: 8px; overflow: hidden; flex: none; }
+        .mn-chess-board span { height: 34px; background: #E4DCF7; }
+        .mn-chess-board span:nth-child(3) { background: #8B78CF; }
+        .mn-chess-board span.on { background: rgb(var(--c-gold)); }
+        .mn-chess-board img { display: block; width: 34px; height: 34px; }
+        .mn-chess-go { border-radius: 10px; background: rgb(var(--c-gold)); color: rgb(var(--c-ink)); font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 16px; padding: 10px 18px; text-align: center; }
+        @media (max-width: 480px) { .mn-chess-go { flex: 1 1 100%; } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; } }
       ` }} />
 
@@ -244,6 +254,25 @@ export default function HomePage() {
 
 
         </div>
+
+        {/* Boum Échecs : jeu à part, avec ses propres salons (/echecs) */}
+        <a
+          href="/echecs"
+          className="mn-chess"
+          onClick={() => { const clean = sanitizeName(name); if (clean) setPlayerName(clean); }}
+        >
+          <span className="mn-chess-board" aria-hidden>
+            {["wR", "wN", "wB", "wQ"].map((p, i) => (
+              <span key={p} className={i === 1 ? "on" : ""}><img src={`/echecs/p/${p}.svg`} alt="" draggable={false} /></span>
+            ))}
+          </span>
+          <span style={{ minWidth: 0, flex: "1 1 200px" }}>
+            <span style={{ display: "block", fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "rgb(var(--c-mint))" }}>Nouveau · 1v1 à 16v16</span>
+            <span style={{ display: "block", fontFamily: "var(--font-display), sans-serif", fontSize: 21, fontWeight: 800, color: "rgb(var(--c-text))" }}>Boum Échecs</span>
+            <span style={{ display: "block", fontSize: 14, lineHeight: 1.4, color: "rgb(var(--c-text-muted))" }}>Stockfish choisit la pièce, à toi de trouver la case.</span>
+          </span>
+          <span className="mn-chess-go">Jouer</span>
+        </a>
 
         {/* games showcase */}
         </div>

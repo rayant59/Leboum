@@ -23,6 +23,11 @@ dans une **Soirée LeBoum** avec un classement commun.
 | **Pixel Panic** | Chaos | 1+ | L'image se dévoile pixel par pixel. |
 | **Mimic Boum** | Culture pop | 2+ | Imite un son culte avec ta voix, puis votez. |
 
+**Boum Échecs** (`/echecs`, à part des salons LeBoum) : échecs en équipe de 1v1 à
+16v16, Stockfish choisit la pièce et le joueur choisit la case. Page dans
+`apps/web/public/echecs`, salons et règles dans `server/echecs` (moteur Stockfish 19,
+GPL 3, lancé seulement pendant une partie). Test : `node server/echecs/sim.js 3:4 16:20`.
+
 **Soirée LeBoum** : l'hôte compose un programme de plusieurs jeux ; les points
 de soirée s'additionnent d'un jeu à l'autre jusqu'au classement final.
 Pas d'idée ? Le **générateur** propose une soirée toute prête (rapide, 45 min,
