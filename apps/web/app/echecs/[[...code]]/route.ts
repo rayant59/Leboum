@@ -2,35 +2,41 @@
 // Le jeu lui-même est dans public/echecs, ses salons dans server/echecs.
 const PAGE = String.raw`<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Boum Échecs : les échecs entre potes</title><meta name="description" content="Stockfish choisit la pièce, à toi de trouver la case. De 1v1 à 16v16, sans compte.">
-<meta name="theme-color" content="#14102A"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/echecs/style.css?4"></head>
+<title>Boum Échecs : les échecs entre potes</title><meta name="description" content="Une seule de tes pièces est la bonne, les autres sont des pièges. Échecs en équipe de 1v1 à 16v16, sans compte.">
+<meta name="theme-color" content="#1b4be0"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/echecs/style.css?5"></head>
 <body>
 <main id="home" class="v">
-  <a class="back" href="/">← Tous les jeux</a><header class="hero"><h1>B<em>ou</em>m Échecs</h1><p class="lead">Une armée, plusieurs cerveaux. Stockfish dit quelle pièce doit bouger, jamais où. Si c'est la tienne, à toi de trouver la case.</p><div id="row16" aria-hidden="true"></div></header>
-  <div class="cols">
-    <section class="card"><label class="f" for="name">Ton pseudo</label><input id="name" maxlength="14" placeholder="ex. Camille" autocomplete="nickname">
-      <h2>Trouver une partie</h2><div class="seg" id="qsize" role="group" aria-label="Format"></div>
-      <button class="big" id="quick">Trouver une partie</button><button class="big alt" id="solo">Jouer seul avec des bots</button><p class="hint">S'il manque des joueurs, des bots prennent les places vides après 25 secondes. Un pote en retard ? Il remplace un bot. Chaque bot a son caractère : tête brûlée, froussard, gourmand…</p></section>
-    <section class="card"><h2>Entre potes</h2><button class="big alt" id="host">Créer un salon privé</button>
-      <form id="jf"><label class="f" for="code">Tu as un code ?</label><div class="line"><input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters"><button>Rejoindre</button></div></form>
-      <h2 class="mt">Salons ouverts <small id="online"></small></h2><div id="rooms"></div></section>
+  <header class="hero"><a class="back" href="/">← Tous les jeux</a>
+    <img class="k1" src="/echecs/p/wN.svg" alt=""><h1>Boum Échecs</h1><img class="k2" src="/echecs/p/bN.svg" alt="">
+    <p class="lead">Une seule de tes pièces est la bonne. Les autres sont des pièges.</p></header>
+  <div class="wrap">
+    <div class="nom"><label for="name">Ton pseudo</label><input id="name" maxlength="14" placeholder="ex. Camille" autocomplete="nickname"></div>
+    <div class="cols">
+      <section><h2>En ligne</h2><button class="big" id="quick">Trouver une partie</button><p class="hint">Ça démarre dès deux joueurs. Les 16 pièces de chaque camp sont partagées entre ceux qui sont là.</p>
+        <h3>Salons ouverts <small id="online"></small></h3><div id="rooms"></div></section>
+      <section><h2>Entre potes</h2><button class="big alt" id="host">Créer un salon privé</button>
+        <form id="jf"><label for="code">Tu as un code ?</label><div class="line"><input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters"><button>Rejoindre</button></div></form></section>
+      <section><h2>Tout seul</h2><div class="seg" id="qsize" role="group" aria-label="Format"></div><div class="seg" id="qlvl" role="group" aria-label="Niveau"></div><p class="hint" id="lvlh"></p><button class="big alt" id="solo">Jouer avec des bots</button></section>
+    </div>
+    <section class="how"><h2>Comment on joue</h2><ol><li>Stockfish cherche le meilleur coup en secret. Si la pièce est à toi, c'est ton tour.</li><li>Quelques-unes de tes pièces s'allument. Une seule est la bonne.</li><li>Trouve-la, puis trouve sa case. Stockfish dira tout à la fin.</li></ol></section>
+    <p class="foot">Moteur : Stockfish 11 (GPL 3).</p>
   </div>
-  <p class="foot">Moteur : Stockfish 11 (GPL 3). Pièces : Colin M.L. Burnett (GPL 2+).</p>
 </main>
 <main id="lobby" class="v" hidden>
-  <header class="top"><button class="ghost" data-leave>← Quitter</button><div id="lcode"></div></header>
-  <div id="lmain"></div>
+  <header class="top"><button class="ghost" data-leave>← Quitter</button><b>Boum Échecs</b></header>
+  <div id="lmain"></div><div id="lcode" hidden></div>
 </main>
 <main id="game" class="v" hidden>
-  <div id="call" role="status" aria-live="polite"></div>
-  <aside id="tA" class="roster"></aside>
-  <div class="mid"><div id="bwrap"><div id="board"></div></div><div id="solob" hidden></div><div id="bar"></div><div id="news"></div></div>
-  <aside id="tB" class="roster"></aside>
-  <div id="chat" hidden><div id="clog"></div><form id="cf"><input id="cin" maxlength="140" placeholder="Message à ton équipe" aria-label="Message à ton équipe"><button>Envoyer</button></form></div>
+  <div id="hud"><div class="hp l" id="hpA"><i></i><span></span></div><div class="tm"><b class="sec"></b></div><div class="hp r" id="hpB"><i></i><span></span></div></div>
+  <div class="side l"><div id="tA" class="ros"></div><div id="solob" hidden></div>
+    <div id="chat" hidden><div id="clog"></div><form id="cf"><input id="cin" maxlength="140" placeholder="Message à ton équipe" aria-label="Message à ton équipe"><button>Envoyer</button></form></div></div>
+  <div id="bwrap"><div id="board"></div></div>
+  <div class="side r"><div id="tB" class="ros"></div><div id="news"></div><div id="ems"></div></div>
+  <div id="call"><div id="msg" role="status" aria-live="polite"></div><b class="sec s2"></b><nav id="bar"></nav></div>
 </main>
 <main id="end" class="v" hidden></main>
 <div id="promo" hidden></div><div id="toast" role="alert"></div>
-__HOST__<script src="/echecs/app.js?3"></script></body></html>
+__HOST__<script src="/echecs/app.js?4"></script></body></html>
 `;
 
 export const dynamic = "force-dynamic";

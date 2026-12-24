@@ -269,7 +269,7 @@ export default function HomePage() {
           <span style={{ minWidth: 0, flex: "1 1 200px" }}>
             <span style={{ display: "block", fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "rgb(var(--c-mint))" }}>Nouveau · 1v1 à 16v16</span>
             <span style={{ display: "block", fontFamily: "var(--font-display), sans-serif", fontSize: 21, fontWeight: 800, color: "rgb(var(--c-text))" }}>Boum Échecs</span>
-            <span style={{ display: "block", fontSize: 14, lineHeight: 1.4, color: "rgb(var(--c-text-muted))" }}>Stockfish choisit la pièce, à toi de trouver la case.</span>
+            <span style={{ display: "block", fontSize: 14, lineHeight: 1.4, color: "rgb(var(--c-text-muted))" }}>Une seule de tes pièces est la bonne. Les autres sont des pièges.</span>
           </span>
           <span className="mn-chess-go">Jouer</span>
         </a>
