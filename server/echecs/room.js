@@ -14,7 +14,10 @@ const NIVEAU = { facile: 1.7, moyen: 1, fort: .4 };
 /* Caractère des bots. T : part de hasard (en centipions) ; ms : temps de réflexion ; bias : ce qui
    l'attire ou lui fait peur, ajouté à l'avis de Stockfish ; oubli : chance de jouer n'importe quoi. */
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const avance = m => (m.to[1] - m.from[1]) * (m.color === 'w' ? 1 : -1);
+const avance = m => m.piece === 'k' ? 0 : (m.to[1] - m.from[1]) * (m.color === 'w' ? 1 : -1);
+/* Balade du roi : le sortir sans échec ni roque alors qu'il reste assez de pièces pour l'attaquer.
+   Même un débutant évite, donc aucun caractère ne le fait sauf si c'est le coup de Stockfish. */
+const balade = (m, c) => m.piece === 'k' && !/[kq]/.test(m.flags) && !c.isCheck() && c.board().flat().filter(x => x && x.color !== m.color && x.type !== 'p' && x.type !== 'k').reduce((n, x) => n + VAL[x.type], 0) > 12;
 const STYLES = {
   cerveau: { T: 20, ms: [1500, 3500] },
   debutant: { T: 650, ms: [1200, 3200], oubli: .15 },
@@ -144,7 +147,7 @@ class Room {
     if (keep.length > n) {
       const only = keep.flatMap(s => by[s].map(m => m.from + m.to + (m.promotion || ''))), r = await E.analyse(c.fen(), { only: by[good].map(m => m.from + m.to + (m.promotion || '')).concat(only), multi: 24, depth: 8, ms: 180 }), top = {};
       if (r) for (const l of r.lines) { const s = l.uci.slice(0, 2); if (!(s in top)) top[s] = l.cp; }
-      const ref = top[good] ?? (r && r.lines[0] ? r.lines[0].cp : 0), rank = s => { if (!(s in top)) return 5000 + Math.random(); const d = ref - top[s]; return d < 35 ? 900 - d : d; }; // presque aussi bon : injuste, donc en dernier recours
+      const ref = top[good] ?? (r && r.lines[0] ? r.lines[0].cp : 0), rank = s => { if (!(s in top)) return 5000 + Math.random(); const d = ref - top[s] + (by[s].every(m => balade(m, c)) ? 600 : 0); return d < 35 ? 900 - d : d; }; // presque aussi bon : injuste, donc en dernier recours
       keep = keep.map(s => [rank(s), s]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
     }
     return [good, ...keep].sort().map(s => { const d = {}; for (const m of by[s]) d[m.to] = { to: m.to, cap: !!m.captured, promo: !!m.promotion || !!(d[m.to] || {}).promo }; return { sq: s, type: this.pieces.get(s).type, dest: Object.values(d) }; });
@@ -161,9 +164,9 @@ class Room {
       if (many && Math.random() >= (s.oubli || 0) * f) {
         const c = this.c, L = c.moves({ verbose: true }).filter(x => squares.includes(x.from)), by = {}; L.forEach(x => by[x.from + x.to + (x.promotion || '')] = x); const only = Object.keys(by);
         const r = await E.analyse(c.fen(), { only, multi: Math.min(14, only.length), depth: 8, ms: 150 }); if (!ok()) return;
-        if (r && r.lines.length) { const v = r.lines.map(l => l.cp + (s.bias && by[l.uci] ? s.bias(by[l.uci], c) * f : 0)), top = Math.max(...v), ws = v.map(x => Math.exp(Math.max(-30, (x - top) / (s.T * f)))); let x = Math.random() * ws.reduce((a, b) => a + b, 0); m = (r.lines.find((l, i) => (x -= ws[i]) <= 0) || r.lines[0]).uci; }
+        if (r && r.lines.length) { const v = r.lines.map((l, i) => { const x = by[l.uci]; return l.cp + (x && s.bias ? s.bias(x, c) * f : 0) - (x && i && balade(x, c) ? 1500 : 0) + (x && /[kq]/.test(x.flags) ? 80 * f : 0); }), top = Math.max(...v), ws = v.map(x => Math.exp(Math.max(-30, (x - top) / (s.T * f)))); let x = Math.random() * ws.reduce((a, b) => a + b, 0); m = (r.lines.find((l, i) => (x -= ws[i]) <= 0) || r.lines[0]).uci; }
       }
-      if (!m) { const k = pick(t.cand), d = pick(k.dest); m = k.sq + d.to + (d.promo ? 'q' : ''); } this.apply(m.slice(0, 2), m.slice(2, 4), m[4]); }, wait * SPEED); }
+      if (!m) { const c = this.c, L = c.moves({ verbose: true }).filter(x => squares.includes(x.from)), sage = L.filter(x => !balade(x, c)), x = pick(sage.length ? sage : L); m = x.from + x.to + (x.promotion ? 'q' : ''); } this.apply(m.slice(0, 2), m.slice(2, 4), m[4]); }, wait * SPEED); }
   /* petites réactions des bots, comme de vrais joueurs */
   react(id, l, chance) { const p = this.players.find(x => x.id === id); if (!p || !p.bot || Math.random() > chance || (this.opts.ctrl === 'all')) return; const g = this.gen; setTimeout(() => { if (g === this.gen) this.all({ t: 'emo', id, e: pick(l) }); }, (400 + Math.random() * 900) * SPEED); }
   /* p joue-t-il le tour en cours ? */
