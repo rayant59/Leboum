@@ -3,7 +3,9 @@ const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']
 const K = k => k === 'name' ? 'sp:playerName' : 'echecs:' + k; // le pseudo est celui de LeBoum
 const LS = { g: k => { try { return localStorage.getItem(K(k)); } catch (e) { return null; } }, s: (k, v) => { try { v == null ? localStorage.removeItem(K(k)) : localStorage.setItem(K(k), v); } catch (e) {} } };
 const NM = { p: 'Pion', n: 'Cavalier', b: 'Fou', r: 'Tour', q: 'Dame', k: 'Roi' };
-const img = (c, t) => '/echecs/p/' + c + t.toUpperCase() + '.svg', T = { w: 'Bleus', b: 'Oranges' }, EMO = ['👏', '😂', '😱', '🔥', '🤔', '😭', '🙏', '💀'];
+/* styles de pièces : chacun choisit le sien, gardé dans son navigateur */
+const PSET = { kosal: 'Kosal', classique: 'Classique' }; let pset = 'kosal';
+const img = (c, t) => '/echecs/p/' + pset + '/' + c + t.toUpperCase() + '.svg', T = { w: 'Bleus', b: 'Oranges' }, EMO = ['👏', '😂', '😱', '🔥', '🤔', '😭', '🙏', '💀'];
 let ws, S = null, me = { id: 0 }, retry = 0, want = null, qsize = +(LS.g('size') || 3), endAt = 0, drop = null, arrows = [], lastN = -1, callKey = '', promo = null, sel = null, look = null, qlvl = LS.g('lvl') || 'normal', snd = LS.g('snd') !== '0', lastNews = 0, drawn = '', sent = '';
 /* caractère des bots (server/echecs/room.js) : nom affiché, puis ce que ça change */
 const ST = { cerveau: ['cerveau', 'trouve presque toujours'], debutant: ['débutant', 'fait ce qu\'il peut'], fonceur: ['tête brûlée', 'attaque sans réfléchir'], froussard: ['froussard', 'recule dès que ça chauffe'], gourmand: ['gourmand', 'mange tout ce qui passe'], reveur: ['tête en l\'air', 'lent, et parfois ailleurs'], presse: ['pile électrique', 'joue trop vite'] };
@@ -34,10 +36,13 @@ function connect() {
 const nameOk = () => { const n = $('name').value.trim(); if (!n) { $('name').focus(); toast('Choisis un pseudo pour continuer.'); return null; } LS.s('name', n); return n; };
 function enter(w) { send({ t: 'join', code: w.code, token: w.token, name: LS.g('name') || '' }); }
 function goHome() { S = null; want = null; me.id = 0; LS.s('tok', null); history.replaceState(0, '', '/echecs'); document.title = 'Boum Échecs : les échecs entre potes'; show('home'); if (ws && ws.readyState === 1) send({ t: 'list' }); }
-function show(v) { for (const x of ['home', 'lobby', 'game', 'end']) $(x).hidden = x !== v; }
+function show(v) { const nv = $(v).hidden; for (const x of ['home', 'lobby', 'game', 'end']) $(x).hidden = x !== v; if (nv) scrollTo(0, 0); }
 let tt; function toast(m, ms = 3200) { clearTimeout(tt); $('toast').classList.toggle('on', !!m); if (m) { $('toast').textContent = m; tt = setTimeout(() => $('toast').classList.remove('on'), ms); } }
 
 /* ---------- accueil ---------- */
+function pieces(v) { pset = PSET[v] ? v : 'kosal'; const f = s => s.replace(/\/p\/\w+\//, `/p/${pset}/`); document.querySelectorAll('.p, .drag').forEach(e => e.style.backgroundImage = f(e.style.backgroundImage)); document.querySelectorAll('img[src*="/echecs/p/"]:not(#pset img)').forEach(e => e.src = f(e.src));
+  $('pset').innerHTML = Object.entries(PSET).map(([k, n]) => `<button data-set="${k}" aria-pressed="${k === pset}"><span>${['wN', 'bQ', 'wK'].map(x => `<img src="/echecs/p/${k}/${x}.svg" alt="">`).join('')}</span>${n}</button>`).join(''); }
+$('pset').onclick = e => { const b = e.target.closest('[data-set]'); if (b) { LS.s('pieces', b.dataset.set); pieces(b.dataset.set); } };
 const SZ = [1, 2, 3, 4, 5, 6, 8, 16], LV = { facile: ['Facile', '1 bonne pièce sur 2'], normal: ['Normal', '1 bonne pièce sur 4'], difficile: ['Difficile', 'aucune pièce allumée'] };
 function seg() { $('qsize').innerHTML = SZ.map(n => `<button data-q="${n}" aria-pressed="${n === qsize}">${n}v${n}</button>`).join(''); $('qlvl').innerHTML = Object.entries(LV).map(([k, v]) => `<button data-l="${k}" aria-pressed="${k === qlvl}">${v[0]}</button>`).join(''); $('lvlh').textContent = cap(LV[qlvl][1]) + '.'; }
 $('qsize').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { qsize = +b.dataset.q; LS.s('size', qsize); seg(); } };
@@ -72,6 +77,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
   if ('leave' in d) { if (S && S.phase === 'play' && !confirm(S.solo ? 'Quitter la partie ?' : S.players.filter(p => p.team === P(me.id).team).length > 1 ? 'Quitter la partie ? Tes pièces iront à ton équipe.' : 'Quitter la partie ? Tu es seul dans ton camp, l\'autre gagne.')) return; send({ t: 'leave' }); goHome(); }
   else if (d.team) send({ t: 'team', team: d.team }); else if (d.kick) send({ t: 'kick', id: +d.kick }); else if ('ready' in d) send({ t: 'ready' }); else if ('start' in d) send({ t: 'start' }); else if ('mix' in d) send({ t: 'mix' }); else if ('again' in d) send({ t: 'again' });
   else if ('share' in d) { const u = location.origin + '/echecs/' + S.code; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Boum Échecs', text: 'Rejoins ma partie d\'échecs en équipe', url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié, envoie-le à tes amis.'); } } catch (x) { if (x.name !== 'AbortError') toast('Lien : ' + u, 9000); } }
+  else if ('pcs' in d) { const k = Object.keys(PSET), v = k[(k.indexOf(pset) + 1) % k.length]; LS.s('pieces', v); pieces(v); toast('Pièces : ' + PSET[v], 1600); }
   else if (d.ctrl) { LS.s('ctrl', d.ctrl); send({ t: 'ctrl', v: d.ctrl }); } else if ('fast' in d) { LS.s('fast', S.opts.fast ? null : '1'); send({ t: 'ctrl', fast: !S.opts.fast }); }
   else if (d.e) send({ t: 'emo', e: d.e }); else if ('snd' in d) { snd = !snd; LS.s('snd', snd ? '1' : '0'); bar(); } else if ('resign' in d) { if (confirm(S.solo ? 'Abandonner la partie ?' : 'Voter pour abandonner ? Il faut plus de la moitié de ton équipe.')) send({ t: 'resign' }); }
   else if (d.pr) { const x = promo; $('promo').hidden = true; if (x) go(x[0], x[1], d.pr); } });
@@ -104,7 +110,7 @@ function game() {
 }
 function solo() { const el = $('solob'), o = S.opts; el.hidden = !S.solo; if (!S.solo) return; const k = o.ctrl + o.fast; if (el.dataset.k === k) return; el.dataset.k = k;
   el.innerHTML = '<span>Je joue</span>' + [['me', 'Ma place'], ['team', 'Mon équipe'], ['all', 'Les deux camps'], ['none', 'Je regarde']].map(([v, l]) => `<button data-ctrl="${v}" aria-pressed="${v === o.ctrl}">${l}</button>`).join('') + `<button data-fast aria-pressed="${!!o.fast}">Bots rapides</button>`; }
-function bar() { $('ems').innerHTML = EMO.map(e => `<button data-e="${e}" aria-label="Réaction ${e}">${e}</button>`).join(''); $('bar').innerHTML = `<button data-snd>${snd ? 'Couper le son' : 'Remettre le son'}</button><button data-resign>Abandonner</button><button data-leave>Quitter</button>`; }
+function bar() { $('ems').innerHTML = EMO.map(e => `<button data-e="${e}" aria-label="Réaction ${e}">${e}</button>`).join(''); $('bar').innerHTML = `<button data-snd>${snd ? 'Couper le son' : 'Remettre le son'}</button><button data-pcs>Changer les pièces</button><button data-resign>Abandonner</button><button data-leave>Quitter</button>`; }
 function hp(el, t) { const n = S.board.filter(b => b[1] === t).length; el.querySelector('i').style.width = n / 16 * 100 + '%'; el.querySelector('span').textContent = `${T[t]}, ${n} pièce${n > 1 ? 's' : ''}`; }
 /* pièces d'un joueur : allumées quand on le survole ou qu'on le touche */
 function lookAt(id) { if (id !== undefined) look = id; $('board').querySelectorAll('.sq').forEach(s => s.classList.toggle('hov', !!look && look !== me.id && (',' + (s.dataset.o || '') + ',').includes(',' + look + ','))); document.querySelectorAll('#game .pl').forEach(x => x.classList.toggle('hv', +x.dataset.p === look && look !== me.id)); }
@@ -174,5 +180,5 @@ function end() {
 function render() { if (S.phase === 'lobby') { lobby(); lastN = -1; lastNews = 0; sent = ''; sel = look = null; drawn = ''; } else if (S.phase === 'play') game(); else end(); }
 
 /* ---------- démarrage ---------- */
-$('name').value = LS.g('name') || ''; seg(); { const u = location.pathname.match(/^\/echecs\/([A-Za-z]{4})$/); if (u) { const c = u[1].toUpperCase(); let k = null; try { k = JSON.parse(LS.g('tok')); } catch (e) {} if (k && k.code === c) want = k; else if (LS.g('name')) want = { code: c }; else { $('code').value = c; history.replaceState(0, '', '/echecs'); toast('Choisis un pseudo, puis appuie sur Rejoindre.', 6000); $('name').focus(); } } }
+$('name').value = LS.g('name') || ''; pieces(LS.g('pieces')); seg(); { const u = location.pathname.match(/^\/echecs\/([A-Za-z]{4})$/); if (u) { const c = u[1].toUpperCase(); let k = null; try { k = JSON.parse(LS.g('tok')); } catch (e) {} if (k && k.code === c) want = k; else if (LS.g('name')) want = { code: c }; else { $('code').value = c; history.replaceState(0, '', '/echecs'); toast('Choisis un pseudo, puis appuie sur Rejoindre.', 6000); $('name').focus(); } } }
 connect();

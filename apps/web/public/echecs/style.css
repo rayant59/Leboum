@@ -73,3 +73,6 @@ input,select{height:50px;border:0;background:#fff;color:var(--ink);padding:0 14p
 #bar{order:5;position:static}#call #bar{position:absolute;left:8px;right:8px;bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#call #bar button{background:var(--ink);padding:0 6px;font-size:15px}#game{padding-bottom:78px}
 .eg{grid-template-columns:minmax(0,1fr)}th{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ps0{margin-bottom:38px}#pset{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}#pset button{display:grid;gap:8px;justify-items:center;padding:10px 12px 12px;background:var(--dk);color:var(--ink)}#pset button[aria-pressed=true]{background:var(--sun)}#pset span{display:flex}#pset img{width:58px;height:58px}.foot a{color:inherit}
+@media (max-width:900px){#call #bar{grid-template-columns:repeat(4,1fr)}#call #bar button{font-size:14px;line-height:1.15}#pset button{flex:1}#pset img{width:46px;height:46px}}
+@media (min-width:901px) and (max-width:1420px){#bar button{padding:0 11px;font-size:15px}#msg span{max-width:15em}#msg{gap:18px}}

@@ -3,11 +3,11 @@
 const PAGE = String.raw`<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Boum Échecs : les échecs entre potes</title><meta name="description" content="Une seule de tes pièces est la bonne, les autres sont des pièges. Échecs en équipe de 1v1 à 16v16, sans compte.">
-<meta name="theme-color" content="#1b4be0"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/echecs/style.css?5"></head>
+<meta name="theme-color" content="#1b4be0"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/echecs/style.css?6"></head>
 <body>
 <main id="home" class="v">
   <header class="hero"><a class="back" href="/">← Tous les jeux</a>
-    <img class="k1" src="/echecs/p/wN.svg" alt=""><h1>Boum Échecs</h1><img class="k2" src="/echecs/p/bN.svg" alt="">
+    <img class="k1" src="/echecs/p/kosal/wN.svg" alt=""><h1>Boum Échecs</h1><img class="k2" src="/echecs/p/kosal/bN.svg" alt="">
     <p class="lead">Une seule de tes pièces est la bonne. Les autres sont des pièges.</p></header>
   <div class="wrap">
     <div class="nom"><label for="name">Ton pseudo</label><input id="name" maxlength="14" placeholder="ex. Camille" autocomplete="nickname"></div>
@@ -19,7 +19,8 @@ const PAGE = String.raw`<!doctype html>
       <section><h2>Tout seul</h2><div class="seg" id="qsize" role="group" aria-label="Format"></div><div class="seg" id="qlvl" role="group" aria-label="Niveau"></div><p class="hint" id="lvlh"></p><button class="big alt" id="solo">Jouer avec des bots</button></section>
     </div>
     <section class="how"><h2>Comment on joue</h2><ol><li>Stockfish cherche le meilleur coup en secret. Si la pièce est à toi, c'est ton tour.</li><li>Quelques-unes de tes pièces s'allument. Une seule est la bonne.</li><li>Trouve-la, puis trouve sa case. Stockfish dira tout à la fin.</li></ol></section>
-    <p class="foot">Moteur : Stockfish 19 (GPL 3).</p>
+    <section class="ps0"><h2>Tes pièces</h2><div id="pset" role="group" aria-label="Style des pièces"></div></section>
+    <p class="foot">Moteur : Stockfish 19 (GPL 3). Pièces Kosal par <a href="https://github.com/philatype/kosal">Philatype</a> (CC BY 4.0), pièces classiques par Colin M. L. Burnett (GPL 2).</p>
   </div>
 </main>
 <main id="lobby" class="v" hidden>
@@ -36,7 +37,7 @@ const PAGE = String.raw`<!doctype html>
 </main>
 <main id="end" class="v" hidden></main>
 <div id="promo" hidden></div><div id="toast" role="alert"></div>
-__HOST__<script src="/echecs/app.js?4"></script></body></html>
+__HOST__<script src="/echecs/app.js?5"></script></body></html>
 `;
 
 export const dynamic = "force-dynamic";

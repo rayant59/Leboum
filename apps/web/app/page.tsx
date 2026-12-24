@@ -263,7 +263,7 @@ export default function HomePage() {
         >
           <span className="mn-chess-board" aria-hidden>
             {["wR", "wN", "wB", "wQ"].map((p, i) => (
-              <span key={p} className={i === 1 ? "on" : ""}><img src={`/echecs/p/${p}.svg`} alt="" draggable={false} /></span>
+              <span key={p} className={i === 1 ? "on" : ""}><img src={`/echecs/p/kosal/${p}.svg`} alt="" draggable={false} /></span>
             ))}
           </span>
           <span style={{ minWidth: 0, flex: "1 1 200px" }}>
