@@ -18,6 +18,8 @@ const avance = m => m.piece === 'k' ? 0 : (m.to[1] - m.from[1]) * (m.color === '
 /* Balade du roi : le sortir sans échec ni roque alors qu'il reste assez de pièces pour l'attaquer.
    Même un débutant évite, donc aucun caractère ne le fait sauf si c'est le coup de Stockfish. */
 const balade = (m, c) => m.piece === 'k' && !/[kq]/.test(m.flags) && !c.isCheck() && c.board().flat().filter(x => x && x.color !== m.color && x.type !== 'p' && x.type !== 'k').reduce((n, x) => n + VAL[x.type], 0) > 12;
+/* Un bot peut se tromper selon son caractère, jamais jeter la partie : perte maximale par coup, en centipions. */
+const LIMITE = 180;
 const STYLES = {
   cerveau: { T: 20, ms: [1500, 3500] },
   debutant: { T: 650, ms: [1200, 3200], oubli: .15 },
@@ -161,10 +163,11 @@ class Room {
     this.botT = setTimeout(async () => {
       if (!ok()) return; let m = null;
       const squares = t.cand.map(x => x.sq), many = t.cand.length > 1 || t.cand[0].dest.length > 1;
-      if (many && Math.random() >= (s.oubli || 0) * f) {
+      if (many) { const reve = Math.random() < (s.oubli || 0) * f;
         const c = this.c, L = c.moves({ verbose: true }).filter(x => squares.includes(x.from)), by = {}; L.forEach(x => by[x.from + x.to + (x.promotion || '')] = x); const only = Object.keys(by);
-        const r = await E.analyse(c.fen(), { only, multi: Math.min(14, only.length), depth: 8, ms: 150 }); if (!ok()) return;
-        if (r && r.lines.length) { const v = r.lines.map((l, i) => { const x = by[l.uci]; return l.cp + (x && s.bias ? s.bias(x, c) * f : 0) - (x && i && balade(x, c) ? 1500 : 0) + (x && /[kq]/.test(x.flags) ? 80 * f : 0); }), top = Math.max(...v), ws = v.map(x => Math.exp(Math.max(-30, (x - top) / (s.T * f)))); let x = Math.random() * ws.reduce((a, b) => a + b, 0); m = (r.lines.find((l, i) => (x -= ws[i]) <= 0) || r.lines[0]).uci; }
+        const r = await E.analyse(c.fen(), { only, multi: Math.min(24, only.length), depth: 10, ms: 150 }); if (!ok()) return;
+        if (r && r.lines.length) { const max = Math.max(...r.lines.map(l => l.cp)); r.lines = r.lines.filter(l => l.cp >= max - LIMITE * Math.max(1, f)); }
+        if (r && r.lines.length) { const v = r.lines.map((l, i) => { const x = by[l.uci]; return l.cp + (x && s.bias ? s.bias(x, c) * f : 0) - (x && l.cp < r.lines[0].cp && balade(x, c) ? 1500 : 0) + (x && /[kq]/.test(x.flags) ? 80 * f : 0); }), top = Math.max(...v), ws = v.map(x => reve ? (x > top - 1000 ? 1 : 0) : Math.exp(Math.max(-30, (x - top) / (s.T * f)))); let x = Math.random() * ws.reduce((a, b) => a + b, 0); m = (r.lines.find((l, i) => (x -= ws[i]) <= 0) || r.lines[0]).uci; }
       }
       if (!m) { const c = this.c, L = c.moves({ verbose: true }).filter(x => squares.includes(x.from)), sage = L.filter(x => !balade(x, c)), x = pick(sage.length ? sage : L); m = x.from + x.to + (x.promotion ? 'q' : ''); } this.apply(m.slice(0, 2), m.slice(2, 4), m[4]); }, wait * SPEED); }
   /* petites réactions des bots, comme de vrais joueurs */
