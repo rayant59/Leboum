@@ -1,18 +1,17 @@
 # Stockfish natif pour Boum Échecs : 5 fois moins de mémoire que la version WebAssembly.
 FROM node:22-alpine AS stockfish
-RUN apk add --no-cache g++ make
-COPY server/echecs/moteur/stockfish-11 /sf
-WORKDIR /sf
-RUN case "$(uname -m)" in x86_64) A=x86-64;; aarch64) A=armv8;; *) A=general-64;; esac; \
-    grep -q "ARCH),$A)" Makefile || A=general-64; \
-    make build ARCH=$A COMP=gcc && ./stockfish bench 1 1 4 >/dev/null
+RUN apk add --no-cache g++ make bash
+COPY server/echecs/moteur/stockfish-19 /sf
+WORKDIR /sf/src
+RUN case "$(uname -m)" in x86_64) A=x86-64-sse41-popcnt;; aarch64) A=armv8;; *) A=general-64;; esac; \
+    make build ARCH=$A COMP=gcc LITE_NET=yes && ./stockfish bench 1 1 4 >/dev/null && strip stockfish
 
 FROM node:22-alpine
 WORKDIR /app
 RUN apk add --no-cache libstdc++
 COPY . .
 RUN npm ci
-COPY --from=stockfish /sf/stockfish server/echecs/moteur/stockfish
+COPY --from=stockfish /sf/src/stockfish server/echecs/moteur/stockfish
 ENV PORT=8080
 EXPOSE 8080
 # Démarrage direct (sans npx) : deux fois moins de mémoire.

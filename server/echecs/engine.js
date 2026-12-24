@@ -7,7 +7,7 @@ const path = require("path");
 const NATIF = path.join(__dirname, "moteur", "stockfish"); // compilé par Dockerfile.server
 const natif = fs.existsSync(NATIF);
 const CMD = natif ? [NATIF, []] : [process.execPath, ["--liftoff-only", "--max-semi-space-size=1", path.join(__dirname, "moteur", "stockfish-19-lite-single.js")]];
-const BESOIN = natif ? 30 : 130; // Mo libres à avoir avant de lancer le moteur
+const BESOIN = natif ? 75 : 130; // Mo libres à avoir avant de lancer le moteur
 const IDLE = +(process.env.ECHECS_IDLE_MS || 90000);
 const queue = [];
 let e = null, idle = null;
@@ -55,7 +55,7 @@ function boot() {
     if (j) { clearTimeout(j.dog); j.tries = (j.tries || 0) + 1; if (j.tries < 3) queue.unshift(j); else j.res(null); }
     if (queue.length) setTimeout(pump, 300);
   });
-  me.p.stdin.write("uci\nsetoption name Hash value 4\nsetoption name Contempt value 0\nisready\n");
+  me.p.stdin.write("uci\nsetoption name Hash value 4\nisready\n");
 }
 function line(me, l) {
   const j = me.busy; if (!j) return;

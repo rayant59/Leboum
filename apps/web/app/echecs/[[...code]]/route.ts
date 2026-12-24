@@ -19,7 +19,7 @@ const PAGE = String.raw`<!doctype html>
       <section><h2>Tout seul</h2><div class="seg" id="qsize" role="group" aria-label="Format"></div><div class="seg" id="qlvl" role="group" aria-label="Niveau"></div><p class="hint" id="lvlh"></p><button class="big alt" id="solo">Jouer avec des bots</button></section>
     </div>
     <section class="how"><h2>Comment on joue</h2><ol><li>Stockfish cherche le meilleur coup en secret. Si la pièce est à toi, c'est ton tour.</li><li>Quelques-unes de tes pièces s'allument. Une seule est la bonne.</li><li>Trouve-la, puis trouve sa case. Stockfish dira tout à la fin.</li></ol></section>
-    <p class="foot">Moteur : Stockfish 11 (GPL 3).</p>
+    <p class="foot">Moteur : Stockfish 19 (GPL 3).</p>
   </div>
 </main>
 <main id="lobby" class="v" hidden>

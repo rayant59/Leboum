@@ -26,7 +26,7 @@ dans une **Soirée LeBoum** avec un classement commun.
 **Boum Échecs** (`/echecs`, à part des salons LeBoum) : échecs en équipe de 1v1 à
 16v16. Stockfish désigne en secret le joueur dont une pièce a le meilleur coup ; jusqu'à 4 de
 ses pièces s'allument, une seule est la bonne (`traps` dans room.js). Pas de bots, sauf en solo. Page dans
-`apps/web/public/echecs`, salons et règles dans `server/echecs` (moteur Stockfish 11 natif en ligne,
+`apps/web/public/echecs`, salons et règles dans `server/echecs` (moteur Stockfish 19 léger natif en ligne,
 GPL 3, lancé seulement pendant une partie). Les bots ont chacun un caractère (`STYLES` dans room.js).
 Tests : `node server/echecs/sim.js 2 3 8 32` et `SPEED=0 node server/echecs/caracteres.js`.
 
